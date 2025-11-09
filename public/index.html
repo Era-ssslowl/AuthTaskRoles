@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RBAC Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 flex flex-col items-center justify-center min-h-screen">
+  <div class="bg-white shadow-xl rounded-xl p-8 w-full max-w-md text-center">
+    <h1 class="text-2xl font-bold mb-6">Role-Based Access Control Test</h1>
+    <label class="block text-left text-sm font-medium mb-2">JWT Token</label>
+    <textarea id="token" class="w-full border border-gray-300 rounded p-2 mb-4" rows="3" placeholder="Paste your JWT token here"></textarea>
+    <label class="block text-left text-sm font-medium mb-2">Select Route</label>
+    <select id="route" class="w-full border border-gray-300 rounded p-2 mb-4">
+      <option value="admin">/api/admin</option>
+      <option value="editor">/api/editor</option>
+      <option value="viewer">/api/viewer</option>
+    </select>
+    <button id="send" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg">Send Request</button>
+    <div class="mt-4 grid gap-2">
+      <button id="genAdmin" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg">Generate Admin Token</button>
+      <button id="genEditor" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-2 rounded-lg">Generate Editor Token</button>
+      <button id="genViewer" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 rounded-lg">Generate Viewer Token</button>
+    </div>
+    <div id="result" class="mt-6 text-center font-mono"></div>
+  </div>
+  <script>
+    async function sendRequest() {
+      const token = document.getElementById("token").value.trim();
+      const route = document.getElementById("route").value;
+      const result = document.getElementById("result");
+      if (!token) {
+        result.innerHTML = "<span class='text-red-500'>Please enter a token</span>";
+        return;
+      }
+      result.innerHTML = "<span class='text-gray-500'>Sending request...</span>";
+      try {
+        const res = await fetch(`/api/${route}`, { headers: { Authorization: `Bearer ${token}` } });
+        const data = await res.json();
+        if (res.ok) {
+          result.innerHTML = `<span class='text-green-600'>✅ ${data.message}</span>`;
+        } else {
+          result.innerHTML = `<span class='text-red-600'>❌ ${data.message}</span>`;
+        }
+      } catch (err) {
+        result.innerHTML = `<span class='text-red-500'>Error: ${err.message}</span>`;
+      }
+    }
+    async function generate(role) {
+      const result = document.getElementById("result");
+      result.innerHTML = "<span class='text-gray-500'>Generating token...</span>";
+      try {
+        const res = await fetch("/api/generate-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }) });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById("token").value = data.token;
+          result.innerHTML = "<span class='text-green-600'>Token generated</span>";
+        } else {
+          result.innerHTML = `<span class='text-red-600'>${data.message}</span>`;
+        }
+      } catch (err) {
+        result.innerHTML = `<span class='text-red-500'>Error: ${err.message}</span>`;
+      }
+    }
+    document.getElementById("send").addEventListener("click", sendRequest);
+    document.getElementById("genAdmin").addEventListener("click", () => generate("admin"));
+    document.getElementById("genEditor").addEventListener("click", () => generate("editor"));
+    document.getElementById("genViewer").addEventListener("click", () => generate("viewer"));
+  </script>
+</body>
+</html>
